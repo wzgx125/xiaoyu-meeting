@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "小宇会议",
+  "short_name": "小宇会议",
+  "description": "公司内部会议",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1224",
+  "theme_color": "#101b35",
+  "icons": [
+    {"src":"./assets/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+  ]
+}

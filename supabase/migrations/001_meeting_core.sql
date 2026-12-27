@@ -31,10 +31,6 @@ create table if not exists public.meeting_participants (
 create index if not exists meeting_participants_active_idx
   on public.meeting_participants(meeting_id) where left_at is null;
 
--- Create a profile automatically for every authenticated account.
--- Employee accounts must be created by a trusted admin process; never trust a
--- client-supplied role. New accounts are employees unless explicitly promoted
--- through a server-side admin operation.
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -58,7 +54,6 @@ create trigger on_auth_user_created_xiaoyu
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
 
--- Create a meeting with a short invitation code and reserve the host as participant.
 create or replace function public.create_meeting(p_title text default '小宇会议')
 returns table(meeting_id uuid, meeting_code text)
 language plpgsql
@@ -88,8 +83,6 @@ $$;
 revoke all on function public.create_meeting(text) from public;
 grant execute on function public.create_meeting(text) to authenticated;
 
--- Atomically reserve a seat. The meeting row lock prevents two simultaneous
--- join requests from exceeding the five-person limit.
 create or replace function public.join_meeting(p_code text)
 returns uuid
 language plpgsql
@@ -180,22 +173,20 @@ drop policy if exists "host create meeting" on public.meetings;
 create policy "host create meeting" on public.meetings
   for insert to authenticated with check (host_id = auth.uid());
 
--- SECURITY DEFINER helper avoids recursive RLS evaluation on the
--- meeting_participants table while checking whether the caller is in the room.
 create or replace function public.is_active_meeting_member(p_meeting_id uuid)
 returns boolean
 language sql
 stable
 security definer
 set search_path = ''
-as $
+as $$
   select exists (
     select 1 from public.meeting_participants p
      where p.meeting_id = p_meeting_id
        and p.user_id = auth.uid()
        and p.left_at is null
   );
-$;
+$$;
 revoke all on function public.is_active_meeting_member(uuid) from public;
 grant execute on function public.is_active_meeting_member(uuid) to authenticated;
 

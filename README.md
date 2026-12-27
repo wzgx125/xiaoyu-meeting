@@ -26,3 +26,24 @@
 ## Android / PWA
 
 当前仓库尚无可供分发的正式 APK。旧的 Jitsi 壳 APK 不属于本项目正式版本，不应分享。
+
+
+## 已新增的服务端代码（尚未部署）
+
+- `supabase/functions/admin-create-employee`：验证当前登录用户的管理员角色后，才允许创建员工账号；新账号固定为 employee。
+- `supabase/functions/livekit-token`：只有已登录且已加入有效会议的员工才能取得短时 LiveKit 房间令牌；服务端密钥不会发给客户端。
+- `supabase/config.toml`：Edge Functions 启用 JWT 验证。
+- 数据库迁移中新增 `create_meeting`，为主持人创建会议并加入参会名单。
+
+### 首次部署仍需外部服务凭据
+
+需要创建 Supabase 项目并部署迁移和 Edge Functions；再配置 `SUPABASE_URL`、`SUPABASE_ANON_KEY`、`SUPABASE_SERVICE_ROLE_KEY`、`LIVEKIT_URL`、`LIVEKIT_API_KEY`、`LIVEKIT_API_SECRET`。这些值必须通过 Supabase 的安全环境变量设置，不可提交到 GitHub。
+
+首次管理员需要在 Supabase SQL Editor 中由项目所有者手动提升一个已创建账号：
+```sql
+update public.profiles
+set role = 'admin'
+where id = (select id from auth.users where email = '你的管理员邮箱');
+```
+
+当前尚未完成前端接线、服务部署、Android 原生音视频/屏幕共享和 APK 构建测试。

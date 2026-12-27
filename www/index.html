@@ -79,7 +79,8 @@ $('loginForm').addEventListener('submit', async e=>{
     signedInUser=data.user;
     const {data:profile,error:profileError}=await supabase.from('profiles').select('display_name,role').eq('id',data.user.id).single();
     if(profileError) throw profileError;
-    status.textContent='登录成功，欢迎'+(profile.display_name||'回来')+'。身份：'+(profile.role==='admin'?'管理员':'员工')+'。';\n    $('createMeeting').hidden=false; $('signOut').hidden=false; $('createMeeting').dataset.role=profile.role;
+    status.textContent='登录成功，欢迎'+(profile.display_name||'回来')+'。身份：'+(profile.role==='admin'?'管理员':'员工')+'。';
+    $('createMeeting').hidden=false; $('signOut').hidden=false; $('createMeeting').dataset.role=profile.role;
   }catch(err){status.textContent=err.message||'登录失败，请检查邮箱和密码。';}
   finally{button.disabled=false;}
 });

@@ -11,16 +11,16 @@
 <style>
 :root{color-scheme:dark;--bg:#0b1224;--panel:#131f38;--line:#263653;--text:#f4f7ff;--muted:#9cabc5;--blue:#477cff;--blue2:#2e63e8}
 *{box-sizing:border-box}body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 50% -10%,#243d70 0%,#101b35 42%,var(--bg) 78%);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--text);display:grid;place-items:center;padding:24px}
-main{width:min(100%,420px);text-align:center}.brand{width:104px;height:104px;border-radius:30px;margin:0 auto 22px;background:linear-gradient(145deg,#477cff,#244bb5);display:grid;place-items:center;box-shadow:0 16px 42px #0006;border:1px solid #ffffff24}.brand img{width:100%;height:100%;border-radius:inherit}.brand-fallback{font-weight:800;font-size:27px;letter-spacing:2px;color:white}
+main{width:min(100%,420px);text-align:center}.brand{width:104px;height:104px;border-radius:30px;margin:0 auto 22px;background:linear-gradient(145deg,#477cff,#244bb5);display:grid;place-items:center;box-shadow:0 16px 42px #0006;border:1px solid #ffffff24}.brand img{width:100%;height:100%;border-radius:inherit;object-fit:cover}
 h1{font-size:30px;letter-spacing:2px;margin:0 0 9px}.sub{color:var(--muted);font-size:14px;margin:0 0 42px}
-.actions{display:grid;gap:15px}.action{width:100%;min-height:60px;border:1px solid #ffffff1a;border-radius:17px;font-size:17px;font-weight:650;color:white;background:linear-gradient(135deg,var(--blue),var(--blue2));box-shadow:0 9px 24px #2456ce40}.action.secondary{background:#172541;border-color:#344766;box-shadow:none}.action:active{transform:scale(.985)}
+.actions{display:grid;gap:15px}.action{width:100%;min-height:60px;border:1px solid #ffffff1a;border-radius:17px;font-size:17px;font-weight:650;color:white;background:linear-gradient(135deg,var(--blue),var(--blue2));box-shadow:0 9px 24px #2456ce40}.action.secondary{background:#172541;border-color:#344766;box-shadow:none}.action:disabled{opacity:.55}
 footer{margin-top:42px;color:#71819e;font-size:12px}
-.overlay{position:fixed;inset:0;background:#050a16c9;display:none;place-items:center;padding:20px;z-index:5}.overlay.open{display:grid}.dialog{width:min(100%,420px);background:#131f38;border:1px solid #30415f;border-radius:23px;padding:24px;text-align:left;box-shadow:0 25px 80px #0009}.dialog h2{margin:0 0 8px;font-size:22px}.desc{color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 22px}.field{display:block;margin:14px 0 6px;font-size:13px;color:#cbd6e8}.dialog input{width:100%;height:50px;border:1px solid #354766;background:#0d1830;color:white;border-radius:12px;padding:0 14px;font-size:16px;outline:none}.dialog input:focus{border-color:#6b95ff}.submit{margin-top:20px}.close{background:transparent;color:#aab8d0;border:0;font-size:14px;padding:12px 0 0;width:100%}.notice{font-size:12px;color:#f5c879;line-height:1.6;margin:14px 0 0}.status{font-size:13px;line-height:1.6;color:#ffcf83;margin-top:12px;min-height:20px}
+.overlay{position:fixed;inset:0;background:#050a16c9;display:none;place-items:center;padding:20px;z-index:5}.overlay.open{display:grid}.dialog{width:min(100%,420px);background:#131f38;border:1px solid #30415f;border-radius:23px;padding:24px;text-align:left;box-shadow:0 25px 80px #0009}.dialog h2{margin:0 0 8px;font-size:22px}.desc{color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 22px}.field{display:block;margin:14px 0 6px;font-size:13px;color:#cbd6e8}.dialog input{width:100%;height:50px;border:1px solid #354766;background:#0d1830;color:white;border-radius:12px;padding:0 14px;font-size:16px;outline:none}.dialog input:focus{border-color:#6b95ff}.submit{margin-top:20px}.close{background:transparent;color:#aab8d0;border:0;font-size:14px;padding:12px 0 0;width:100%}.status{font-size:13px;line-height:1.6;color:#ffcf83;margin-top:12px;min-height:20px}
 </style>
 </head>
 <body>
 <main>
- <div class="brand"><img src="./assets/icon.jpg" alt="小宇会议图标"></div>
+ <div class="brand"><img src="./assets/icon.jpg" alt="小宇会议图标" onerror="this.style.display='none'"></div>
  <h1>小宇会议</h1>
  <p class="sub">让每一次沟通，都简单清晰</p>
  <div class="actions">
@@ -30,27 +30,67 @@ footer{margin-top:42px;color:#71819e;font-size:12px}
  <footer>小宇会议 · 公司内部使用</footer>
 </main>
 <div class="overlay" id="loginDialog" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
- <section class="dialog"><h2 id="loginTitle">登录小宇会议</h2><p class="desc">请使用管理员分配的员工账号登录。</p>
-  <form id="loginForm"><label class="field" for="account">员工账号</label><input id="account" name="account" autocomplete="username" placeholder="请输入账号" required><label class="field" for="password">登录密码</label><input id="password" name="password" type="password" autocomplete="current-password" placeholder="请输入密码" required><button class="action submit" type="submit">登录</button></form>
+ <section class="dialog"><h2 id="loginTitle">登录小宇会议</h2><p class="desc">请使用管理员分配的员工邮箱和密码登录。</p>
+  <form id="loginForm"><label class="field" for="account">员工邮箱</label><input id="account" name="account" type="email" autocomplete="username" placeholder="请输入员工邮箱" required><label class="field" for="password">登录密码</label><input id="password" name="password" type="password" autocomplete="current-password" placeholder="请输入密码" required><button class="action submit" id="loginSubmit" type="submit">登录</button></form>
   <div class="status" id="loginStatus" aria-live="polite"></div><button class="close" data-close>返回</button>
  </section>
 </div>
 <div class="overlay" id="joinDialog" role="dialog" aria-modal="true" aria-labelledby="joinTitle">
- <section class="dialog"><h2 id="joinTitle">加入会议</h2><p class="desc">输入主持人发给你的会议号。</p>
-  <form id="joinForm"><label class="field" for="meetingCode">会议号</label><input id="meetingCode" name="meetingCode" autocomplete="off" placeholder="请输入会议号" required><button class="action submit" type="submit">进入会议</button></form>
+ <section class="dialog"><h2 id="joinTitle">加入会议</h2><p class="desc">请先登录，再输入主持人发给你的会议号。</p>
+  <form id="joinForm"><label class="field" for="meetingCode">会议号</label><input id="meetingCode" name="meetingCode" autocomplete="off" placeholder="请输入会议号" required maxlength="16"><button class="action submit" id="joinSubmit" type="submit">进入会议</button></form>
   <div class="status" id="joinStatus" aria-live="polite"></div><button class="close" data-close>返回</button>
  </section>
 </div>
-<script>
-const $=id=>document.getElementById(id);
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+// 发布前由项目管理员填入 Supabase 项目 URL 和公开的 Publishable/anon key。
+// 绝对不要在这里放 service_role key 或任何 LiveKit secret。
+const SUPABASE_URL = 'YOUR_SUPABASE_PROJECT_URL';
+const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY';
+const configured = SUPABASE_URL.startsWith('https://') && !SUPABASE_URL.includes('YOUR_') && !SUPABASE_ANON_KEY.includes('YOUR_');
+const supabase = configured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+const $ = id => document.getElementById(id);
+let signedInUser = null;
+
 function show(id){$(id).classList.add('open');const field=$(id).querySelector('input');setTimeout(()=>field?.focus(),50)}
 function hideAll(){$('loginDialog').classList.remove('open');$('joinDialog').classList.remove('open')}
 $('loginOpen').addEventListener('click',()=>show('loginDialog'));
 $('joinOpen').addEventListener('click',()=>show('joinDialog'));
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',hideAll));
 document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)hideAll()}));
-$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginStatus').textContent='登录服务尚未接通，当前版本不能验证账号。';});
-$('joinForm').addEventListener('submit',async e=>{e.preventDefault();$('joinStatus').textContent='会议服务尚未接通，现在还不能进入真实会议。';});
+
+$('loginForm').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const status=$('loginStatus'), button=$('loginSubmit');
+  if(!supabase){status.textContent='登录接口还未配置。需要先把 Supabase 项目地址和公开密钥接入应用。';return;}
+  button.disabled=true;status.textContent='正在登录…';
+  try{
+    const {data,error}=await supabase.auth.signInWithPassword({email:$('account').value.trim(),password:$('password').value});
+    if(error) throw error;
+    signedInUser=data.user;
+    const {data:profile,error:profileError}=await supabase.from('profiles').select('display_name,role').eq('id',data.user.id).single();
+    if(profileError) throw profileError;
+    status.textContent='登录成功，欢迎'+(profile.display_name||'回来')+'。身份：'+(profile.role==='admin'?'管理员':'员工')+'。';
+  }catch(err){status.textContent=err.message||'登录失败，请检查邮箱和密码。';}
+  finally{button.disabled=false;}
+});
+
+$('joinForm').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const status=$('joinStatus'), button=$('joinSubmit');
+  if(!supabase){status.textContent='会议服务还未配置，暂时不能加入真实会议。';return;}
+  button.disabled=true;status.textContent='正在验证会议号…';
+  try{
+    const {data:{session}}=await supabase.auth.getSession();
+    if(!session){status.textContent='请先登录，再加入会议。';return;}
+    const {data,error}=await supabase.rpc('join_meeting',{p_code:$('meetingCode').value.trim().toUpperCase()});
+    if(error) throw error;
+    status.textContent='会议名额已登记。音视频和屏幕共享界面仍在接入中，当前还不能开始通话。';
+  }catch(err){status.textContent=err.message||'加入会议失败，请检查会议号。';}
+  finally{button.disabled=false;}
+});
+supabase?.auth.onAuthStateChange((_event,session)=>{signedInUser=session?.user??null;});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
 </body></html>

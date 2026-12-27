@@ -47,7 +47,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 // 发布前由项目管理员填入 Supabase 项目 URL 和公开的 Publishable/anon key。
 // 绝对不要在这里放 service_role key 或任何 LiveKit secret。
 const SUPABASE_URL = 'https://pvjqmvxllrjfymtgmfen.supabase.co';
-const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY';
+const SUPABASE_ANON_KEY = 'sb_publishable_Xrh_pKHzf2UuO_j5-BzxXA_-lpORstN';
 const configured = SUPABASE_URL.startsWith('https://') && !SUPABASE_URL.includes('YOUR_') && !SUPABASE_ANON_KEY.includes('YOUR_');
 const supabase = configured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 const $ = id => document.getElementById(id);

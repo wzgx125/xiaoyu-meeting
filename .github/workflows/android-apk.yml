@@ -29,8 +29,14 @@ jobs:
         run: npm install
       - name: Prepare the user's app icon
         run: |
+          python -m pip install --quiet Pillow
           mkdir -p resources
-          convert www/assets/icon.jpg -resize 1024x1024^ -gravity center -extent 1024x1024 PNG32:resources/icon.png
+          python - <<'PY'
+          from PIL import Image
+          image = Image.open("www/assets/icon.jpg").convert("RGBA")
+          image = image.resize((1024, 1024), Image.Resampling.LANCZOS)
+          image.save("resources/icon.png", format="PNG")
+          PY
       - name: Generate Android project and launcher icons
         run: |
           npx cap add android

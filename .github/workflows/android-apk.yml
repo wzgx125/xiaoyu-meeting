@@ -27,10 +27,15 @@ jobs:
           java-version: '21'
       - name: Install dependencies
         run: npm install
-      - name: Generate Android project
+      - name: Prepare the user's app icon
+        run: |
+          mkdir -p resources
+          convert www/assets/icon.jpg -resize 1024x1024^ -gravity center -extent 1024x1024 PNG32:resources/icon.png
+      - name: Generate Android project and launcher icons
         run: |
           npx cap add android
           npx cap sync android
+          npx --yes @capacitor/assets generate --android
       - name: Build installable debug APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - name: Upload APK

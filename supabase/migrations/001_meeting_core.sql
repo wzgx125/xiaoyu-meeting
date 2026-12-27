@@ -160,16 +160,6 @@ drop policy if exists "profile read self" on public.profiles;
 create policy "profile read self" on public.profiles
   for select to authenticated using (id = auth.uid());
 
-drop policy if exists "meeting read host or participant" on public.meetings;
-create policy "meeting read host or participant" on public.meetings
-  for select to authenticated using (
-    host_id = auth.uid() or public.is_active_meeting_member(id)
-  );
-
-drop policy if exists "host create meeting" on public.meetings;
-create policy "host create meeting" on public.meetings
-  for insert to authenticated with check (host_id = auth.uid());
-
 create or replace function public.is_active_meeting_member(p_meeting_id uuid)
 returns boolean
 language sql
@@ -186,6 +176,17 @@ as $$
 $$;
 revoke all on function public.is_active_meeting_member(uuid) from public;
 grant execute on function public.is_active_meeting_member(uuid) to authenticated;
+
+
+drop policy if exists "meeting read host or participant" on public.meetings;
+create policy "meeting read host or participant" on public.meetings
+  for select to authenticated using (
+    host_id = auth.uid() or public.is_active_meeting_member(id)
+  );
+
+drop policy if exists "host create meeting" on public.meetings;
+create policy "host create meeting" on public.meetings
+  for insert to authenticated with check (host_id = auth.uid());
 
 drop policy if exists "participant list visible to meeting members" on public.meeting_participants;
 create policy "participant list visible to meeting members" on public.meeting_participants

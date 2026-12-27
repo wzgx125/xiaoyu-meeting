@@ -64,7 +64,7 @@ returns table(meeting_id uuid, meeting_code text)
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_id uuid;
   v_code text;
@@ -84,7 +84,7 @@ begin
   values (v_id, auth.uid());
   return query select v_id, v_code;
 end;
-$;
+$$;
 revoke all on function public.create_meeting(text) from public;
 grant execute on function public.create_meeting(text) to authenticated;
 

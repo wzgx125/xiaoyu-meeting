@@ -32,7 +32,7 @@ footer{margin-top:42px;color:#71819e;font-size:12px}
 <div class="overlay" id="loginDialog" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
  <section class="dialog"><h2 id="loginTitle">登录小宇会议</h2><p class="desc">请使用管理员分配的员工邮箱和密码登录。</p>
   <form id="loginForm"><label class="field" for="account">员工邮箱</label><input id="account" name="account" type="email" autocomplete="username" placeholder="请输入员工邮箱" required><label class="field" for="password">登录密码</label><input id="password" name="password" type="password" autocomplete="current-password" placeholder="请输入密码" required><button class="action submit" id="loginSubmit" type="submit">登录</button></form>
-  <div class="status" id="loginStatus" aria-live="polite"></div><button class="close" data-close>返回</button>
+  <div class="status" id="loginStatus" aria-live="polite"></div><button class="action secondary" id="createMeeting" type="button" hidden>创建会议</button><button class="close" id="signOut" type="button" hidden>退出登录</button><button class="close" data-close>返回</button>
  </section>
 </div>
 <div class="overlay" id="joinDialog" role="dialog" aria-modal="true" aria-labelledby="joinTitle">
@@ -71,11 +71,29 @@ $('loginForm').addEventListener('submit', async e=>{
     signedInUser=data.user;
     const {data:profile,error:profileError}=await supabase.from('profiles').select('display_name,role').eq('id',data.user.id).single();
     if(profileError) throw profileError;
-    status.textContent='登录成功，欢迎'+(profile.display_name||'回来')+'。身份：'+(profile.role==='admin'?'管理员':'员工')+'。';
+    status.textContent='登录成功，欢迎'+(profile.display_name||'回来')+'。身份：'+(profile.role==='admin'?'管理员':'员工')+'。';\n    $('createMeeting').hidden=false; $('signOut').hidden=false; $('createMeeting').dataset.role=profile.role;
   }catch(err){status.textContent=err.message||'登录失败，请检查邮箱和密码。';}
   finally{button.disabled=false;}
 });
 
+$('createMeeting').addEventListener('click', async ()=>{
+  const button=$('createMeeting'), status=$('loginStatus');
+  if(!supabase) return;
+  button.disabled=true; status.textContent='正在创建会议…';
+  try{
+    const {data,error}=await supabase.rpc('create_meeting',{p_title:'小宇会议'});
+    if(error) throw error;
+    const meeting=Array.isArray(data)?data[0]:data;
+    status.textContent='会议创建成功！会议号：'+meeting.meeting_code+'。请把会议号发给参会人员。';
+    $('meetingCode').value=meeting.meeting_code;
+  }catch(err){status.textContent=err.message||'创建会议失败，请稍后重试。';}
+  finally{button.disabled=false;}
+});
+$('signOut').addEventListener('click',async ()=>{
+  if(supabase) await supabase.auth.signOut();
+  signedInUser=null; $('createMeeting').hidden=true; $('signOut').hidden=true;
+  $('loginStatus').textContent='已退出登录。'; $('loginForm').reset();
+});
 $('joinForm').addEventListener('submit', async e=>{
   e.preventDefault();
   const status=$('joinStatus'), button=$('joinSubmit');

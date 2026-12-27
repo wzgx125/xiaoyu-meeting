@@ -20,6 +20,11 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
 
+      - name: Deploy guest-leave
+        run: supabase functions deploy guest-leave --project-ref pvjqmvxllrjfymtgmfen --no-verify-jwt --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
       - name: Deploy guest-livekit-token
         run: supabase functions deploy guest-livekit-token --project-ref pvjqmvxllrjfymtgmfen --no-verify-jwt --yes
         env:

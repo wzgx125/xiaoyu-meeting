@@ -16,6 +16,10 @@ h1{font-size:30px;letter-spacing:2px;margin:0 0 9px}.sub{color:var(--muted);font
 .actions{display:grid;gap:15px}.action{width:100%;min-height:60px;border:1px solid #ffffff1a;border-radius:17px;font-size:17px;font-weight:650;color:white;background:linear-gradient(135deg,var(--blue),var(--blue2));box-shadow:0 9px 24px #2456ce40}.action.secondary{background:#172541;border-color:#344766;box-shadow:none}.action:disabled{opacity:.55}
 footer{margin-top:42px;color:#71819e;font-size:12px}
 .overlay{position:fixed;inset:0;background:#050a16c9;display:none;place-items:center;padding:20px;z-index:5}.overlay.open{display:grid}.dialog{width:min(100%,420px);background:#131f38;border:1px solid #30415f;border-radius:23px;padding:24px;text-align:left;box-shadow:0 25px 80px #0009}.dialog h2{margin:0 0 8px;font-size:22px}.desc{color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 22px}.field{display:block;margin:14px 0 6px;font-size:13px;color:#cbd6e8}.dialog input{width:100%;height:50px;border:1px solid #354766;background:#0d1830;color:white;border-radius:12px;padding:0 14px;font-size:16px;outline:none}.dialog input:focus{border-color:#6b95ff}.submit{margin-top:20px}.close{background:transparent;color:#aab8d0;border:0;font-size:14px;padding:12px 0 0;width:100%}.status{font-size:13px;line-height:1.6;color:#ffcf83;margin-top:12px;min-height:20px}
+#meetingRoom{position:fixed;inset:0;z-index:20;background:#080f1f;display:none;flex-direction:column}
+#meetingRoom.open{display:flex}#meetingTop{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-bottom:1px solid #263653;color:white}
+#meetingTop button{border:0;border-radius:10px;padding:9px 14px;background:#b52f42;color:white;font-weight:600}
+#jitsiFrame{flex:1;min-height:0;width:100%}
 </style>
 </head>
 <body>
@@ -40,6 +44,10 @@ footer{margin-top:42px;color:#71819e;font-size:12px}
   <form id="joinForm"><label class="field" for="guestName">你的姓名</label><input id="guestName" name="guestName" autocomplete="name" placeholder="请输入姓名" required maxlength="40"><label class="field" for="meetingCode">会议号</label><input id="meetingCode" name="meetingCode" autocomplete="off" placeholder="请输入会议号" required maxlength="16"><button class="action submit" id="joinSubmit" type="submit">进入会议</button></form>
   <div class="status" id="joinStatus" aria-live="polite"></div><button class="close" data-close>返回</button>
  </section>
+</div>
+<div id="meetingRoom" aria-label="小宇会议视频会议">
+ <div id="meetingTop"><strong>小宇会议 · 正在开会</strong><button id="leaveMeeting" type="button">退出会议</button></div>
+ <div id="jitsiFrame"></div>
 </div>
 <script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -84,11 +92,56 @@ $('createMeeting').addEventListener('click', async ()=>{
     const {data,error}=await supabase.rpc('create_meeting',{p_title:'小宇会议'});
     if(error) throw error;
     const meeting=Array.isArray(data)?data[0]:data;
-    status.textContent='会议创建成功！会议号：'+meeting.meeting_code+'。请把会议号发给参会人员。';
+    status.textContent='会议创建成功！会议号：'+meeting.meeting_code+'。正在打开会议…';
     $('meetingCode').value=meeting.meeting_code;
+    launchMeeting(meeting.meeting_id, '管理员');
   }catch(err){status.textContent=err.message||'创建会议失败，请稍后重试。';}
   finally{button.disabled=false;}
 });
+let jitsiApi = null;
+function loadJitsiApi(){
+  return new Promise((resolve,reject)=>{
+    if(window.JitsiMeetExternalAPI){resolve();return;}
+    const script=document.createElement('script');
+    script.src='https://meet.jit.si/external_api.js';
+    script.onload=()=>resolve();
+    script.onerror=()=>reject(new Error('会议服务连接失败，请检查网络后重试。'));
+    document.head.appendChild(script);
+  });
+}
+async function launchMeeting(meetingId, displayName){
+  try{
+    await loadJitsiApi();
+    if(jitsiApi){jitsiApi.dispose();jitsiApi=null;}
+    $('jitsiFrame').replaceChildren();
+    $('meetingRoom').classList.add('open');
+    jitsiApi=new window.JitsiMeetExternalAPI('meet.jit.si',{
+      roomName:'xiaoyu-'+String(meetingId).replace(/-/g,''),
+      parentNode:$('jitsiFrame'),
+      width:'100%',
+      height:'100%',
+      lang:'zhCN',
+      userInfo:{displayName},
+      configOverwrite:{
+        prejoinConfig:{enabled:false},
+        startWithAudioMuted:false,
+        startWithVideoMuted:false,
+        disableDeepLinking:true
+      }
+    });
+    jitsiApi.addEventListener('readyToClose',closeMeetingRoom);
+  }catch(err){
+    $('meetingRoom').classList.remove('open');
+    alert(err.message||'暂时无法打开会议，请稍后重试。');
+  }
+}
+function closeMeetingRoom(){
+  if(jitsiApi){jitsiApi.dispose();jitsiApi=null;}
+  $('jitsiFrame').replaceChildren();
+  $('meetingRoom').classList.remove('open');
+}
+$('leaveMeeting').addEventListener('click',closeMeetingRoom);
+
 $('signOut').addEventListener('click',async ()=>{
   if(supabase) await supabase.auth.signOut();
   signedInUser=null; $('createMeeting').hidden=true; $('signOut').hidden=true;
@@ -105,7 +158,8 @@ $('joinForm').addEventListener('submit', async e=>{
     });
     if(error) throw error;
     if(!data?.guest_token) throw new Error('未能取得访客凭证，请重试。');
-    status.textContent='会议号验证成功！你好，'+data.display_name+'。访客已登记。语音、视频和屏幕共享功能仍在开发接入中，当前还不能开始通话。';
+    status.textContent='会议号验证成功！正在进入会议…';
+    launchMeeting(data.meeting_id, data.display_name);
   }catch(err){status.textContent=err.message||'加入会议失败，请检查会议号。';}
   finally{button.disabled=false;}
 });

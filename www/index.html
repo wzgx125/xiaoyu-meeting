@@ -36,8 +36,8 @@ footer{margin-top:42px;color:#71819e;font-size:12px}
  </section>
 </div>
 <div class="overlay" id="joinDialog" role="dialog" aria-modal="true" aria-labelledby="joinTitle">
- <section class="dialog"><h2 id="joinTitle">加入会议</h2><p class="desc">请先登录，再输入主持人发给你的会议号。</p>
-  <form id="joinForm"><label class="field" for="meetingCode">会议号</label><input id="meetingCode" name="meetingCode" autocomplete="off" placeholder="请输入会议号" required maxlength="16"><button class="action submit" id="joinSubmit" type="submit">进入会议</button></form>
+ <section class="dialog"><h2 id="joinTitle">加入会议</h2><p class="desc">输入主持人发给你的会议号和你的姓名，无需员工账号。</p>
+  <form id="joinForm"><label class="field" for="guestName">你的姓名</label><input id="guestName" name="guestName" autocomplete="name" placeholder="请输入姓名" required maxlength="40"><label class="field" for="meetingCode">会议号</label><input id="meetingCode" name="meetingCode" autocomplete="off" placeholder="请输入会议号" required maxlength="16"><button class="action submit" id="joinSubmit" type="submit">进入会议</button></form>
   <div class="status" id="joinStatus" aria-live="polite"></div><button class="close" data-close>返回</button>
  </section>
 </div>
@@ -97,14 +97,15 @@ $('signOut').addEventListener('click',async ()=>{
 $('joinForm').addEventListener('submit', async e=>{
   e.preventDefault();
   const status=$('joinStatus'), button=$('joinSubmit');
-  if(!supabase){status.textContent='会议服务还未配置，暂时不能加入真实会议。';return;}
+  if(!supabase){status.textContent='会议服务还未配置，暂时不能加入会议。';return;}
   button.disabled=true;status.textContent='正在验证会议号…';
   try{
-    const {data:{session}}=await supabase.auth.getSession();
-    if(!session){status.textContent='请先登录，再加入会议。';return;}
-    const {data,error}=await supabase.rpc('join_meeting',{p_code:$('meetingCode').value.trim().toUpperCase()});
+    const {data,error}=await supabase.functions.invoke('guest-join',{
+      body:{meeting_code:$('meetingCode').value.trim().toUpperCase(),display_name:$('guestName').value.trim()}
+    });
     if(error) throw error;
-    status.textContent='会议名额已登记。音视频和屏幕共享界面仍在接入中，当前还不能开始通话。';
+    if(!data?.guest_token) throw new Error('未能取得访客凭证，请重试。');
+    status.textContent='会议号验证成功！你好，'+data.display_name+'。访客已登记。语音、视频和屏幕共享功能仍在开发接入中，当前还不能开始通话。';
   }catch(err){status.textContent=err.message||'加入会议失败，请检查会议号。';}
   finally{button.disabled=false;}
 });

@@ -150,17 +150,32 @@ drop policy if exists "host create meeting" on public.meetings;
 create policy "host create meeting" on public.meetings
   for insert to authenticated with check (host_id = auth.uid());
 
+-- SECURITY DEFINER helper avoids recursive RLS evaluation on the
+-- meeting_participants table while checking whether the caller is in the room.
+create or replace function public.is_active_meeting_member(p_meeting_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select exists (
+    select 1 from public.meeting_participants p
+     where p.meeting_id = p_meeting_id
+       and p.user_id = auth.uid()
+       and p.left_at is null
+  );
+$;
+revoke all on function public.is_active_meeting_member(uuid) from public;
+grant execute on function public.is_active_meeting_member(uuid) to authenticated;
+
 drop policy if exists "participant list visible to meeting members" on public.meeting_participants;
 create policy "participant list visible to meeting members" on public.meeting_participants
   for select to authenticated using (
     user_id = auth.uid() or exists (
       select 1 from public.meetings m
        where m.id = meeting_id and m.host_id = auth.uid()
-    ) or exists (
-      select 1 from public.meeting_participants mine
-       where mine.meeting_id = meeting_id and mine.user_id = auth.uid()
-         and mine.left_at is null
-    )
+    ) or public.is_active_meeting_member(meeting_id)
   );
 
 revoke all on function public.join_meeting(text) from public;

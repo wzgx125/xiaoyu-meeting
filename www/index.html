@@ -60,6 +60,8 @@ const configured = SUPABASE_URL.startsWith('https://') && !SUPABASE_URL.includes
 const supabase = configured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 const $ = id => document.getElementById(id);
 let signedInUser = null;
+let activeMeetingId = null;
+let activeGuestToken = null;
 
 function show(id){$(id).classList.add('open');const field=$(id).querySelector('input');setTimeout(()=>field?.focus(),50)}
 function hideAll(){$('loginDialog').classList.remove('open');$('joinDialog').classList.remove('open')}
@@ -110,7 +112,9 @@ function loadJitsiApi(){
     document.head.appendChild(script);
   });
 }
-async function launchMeeting(meetingId, displayName){
+async function launchMeeting(meetingId, displayName, guestToken = null){
+  activeMeetingId = meetingId;
+  activeGuestToken = guestToken;
   try{
     await loadJitsiApi();
     if(jitsiApi){jitsiApi.dispose();jitsiApi=null;}
@@ -136,10 +140,24 @@ async function launchMeeting(meetingId, displayName){
     alert(err.message||'暂时无法打开会议，请稍后重试。');
   }
 }
-function closeMeetingRoom(){
+async function closeMeetingRoom(){
+  const meetingId = activeMeetingId, guestToken = activeGuestToken;
+  activeMeetingId = null; activeGuestToken = null;
   if(jitsiApi){jitsiApi.dispose();jitsiApi=null;}
   $('jitsiFrame').replaceChildren();
   $('meetingRoom').classList.remove('open');
+  if (!supabase || !meetingId) return;
+  try {
+    if (guestToken) {
+      const { error } = await supabase.functions.invoke('guest-leave', {
+        body: {}, headers: { 'x-guest-token': guestToken }
+      });
+      if (error) console.warn('访客离会记录失败', error);
+    } else if (signedInUser) {
+      const { error } = await supabase.rpc('leave_meeting', { p_meeting_id: meetingId });
+      if (error) console.warn('成员离会记录失败', error);
+    }
+  } catch (err) { console.warn('离会记录失败', err); }
 }
 $('leaveMeeting').addEventListener('click',closeMeetingRoom);
 
@@ -160,7 +178,7 @@ $('joinForm').addEventListener('submit', async e=>{
     if(error) throw error;
     if(!data?.guest_token) throw new Error('未能取得访客凭证，请重试。');
     status.textContent='会议号验证成功！正在进入会议…';
-    launchMeeting(data.meeting_id, data.display_name);
+    launchMeeting(data.meeting_id, data.display_name, data.guest_token);
   }catch(err){status.textContent=err.message||'加入会议失败，请检查会议号。';}
   finally{button.disabled=false;}
 });

@@ -163,10 +163,7 @@ create policy "profile read self" on public.profiles
 drop policy if exists "meeting read host or participant" on public.meetings;
 create policy "meeting read host or participant" on public.meetings
   for select to authenticated using (
-    host_id = auth.uid() or exists (
-      select 1 from public.meeting_participants p
-       where p.meeting_id = id and p.user_id = auth.uid()
-    )
+    host_id = auth.uid() or public.is_active_meeting_member(id)
   );
 
 drop policy if exists "host create meeting" on public.meetings;

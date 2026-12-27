@@ -5,3 +5,12 @@ verify_jwt = true
 
 [functions.livekit-token]
 verify_jwt = true
+
+[functions.guest-join]
+verify_jwt = false
+
+[functions.guest-leave]
+verify_jwt = false
+
+[functions.guest-livekit-token]
+verify_jwt = false

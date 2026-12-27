@@ -58,6 +58,36 @@ create trigger on_auth_user_created_xiaoyu
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
 
+-- Create a meeting with a short invitation code and reserve the host as participant.
+create or replace function public.create_meeting(p_title text default '小宇会议')
+returns table(meeting_id uuid, meeting_code text)
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_id uuid;
+  v_code text;
+begin
+  if auth.uid() is null then raise exception '请先登录'; end if;
+  if not exists (select 1 from public.profiles p where p.id = auth.uid()) then
+    raise exception '账号资料不存在';
+  end if;
+  loop
+    v_code := upper(substr(encode(gen_random_bytes(5), 'hex'), 1, 8));
+    exit when not exists (select 1 from public.meetings m where m.code = v_code);
+  end loop;
+  insert into public.meetings(code, host_id, title)
+  values (v_code, auth.uid(), coalesce(nullif(trim(p_title), ''), '小宇会议'))
+  returning id into v_id;
+  insert into public.meeting_participants(meeting_id, user_id)
+  values (v_id, auth.uid());
+  return query select v_id, v_code;
+end;
+$;
+revoke all on function public.create_meeting(text) from public;
+grant execute on function public.create_meeting(text) to authenticated;
+
 -- Atomically reserve a seat. The meeting row lock prevents two simultaneous
 -- join requests from exceeding the five-person limit.
 create or replace function public.join_meeting(p_code text)
